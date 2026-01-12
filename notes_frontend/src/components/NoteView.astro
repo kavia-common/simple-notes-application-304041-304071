@@ -1,0 +1,262 @@
+---
+/**
+ * NoteView is a client-side island that loads and displays a note by ID.
+ */
+const { noteId } = Astro.props as { noteId: string };
+---
+
+<section class="view">
+	<header class="header card">
+		<div class="header__left">
+			<a class="btn" href="/">← Back</a>
+			<div class="meta">
+				<h1 id="title" class="title">Loading…</h1>
+				<p id="sub" class="subtitle muted"></p>
+			</div>
+		</div>
+
+		<div class="header__right">
+			<a id="edit" class="btn btn--primary" href={`/notes/${noteId}/edit`}>Edit</a>
+			<button id="delete" class="btn btn--danger" type="button">Delete</button>
+		</div>
+	</header>
+
+	<div class="body card">
+		<div class="body__inner">
+			<div id="content" class="md" aria-label="Note content"></div>
+
+			<div id="empty" class="empty" hidden>
+				<h2 class="empty__title">This note is empty</h2>
+				<p class="muted">Add some content by editing the note.</p>
+				<a class="btn btn--primary" href={`/notes/${noteId}/edit`}>Edit note</a>
+			</div>
+
+			<div id="error" class="empty" hidden>
+				<h2 class="empty__title">Unable to load note</h2>
+				<p class="muted" id="errorText"></p>
+				<a class="btn" href="/">Return to notes</a>
+			</div>
+		</div>
+	</div>
+
+	<dialog id="confirm" class="dialog">
+		<form method="dialog" class="dialog__card card">
+			<h2 class="dialog__title">Delete note?</h2>
+			<p class="muted">This action can’t be undone.</p>
+			<div class="dialog__actions">
+				<button class="btn" value="cancel">Cancel</button>
+				<button id="confirmDelete" class="btn btn--danger" value="delete">Delete</button>
+			</div>
+		</form>
+	</dialog>
+</section>
+
+<style>
+	.view {
+		display: flex;
+		flex-direction: column;
+		gap: 14px;
+	}
+
+	.header {
+		padding: 16px;
+		display: flex;
+		align-items: flex-start;
+		justify-content: space-between;
+		gap: 12px;
+	}
+
+	.header__left {
+		display: flex;
+		align-items: flex-start;
+		gap: 12px;
+		min-width: 0;
+	}
+	.meta {
+		min-width: 0;
+	}
+	.title {
+		margin: 0;
+		font-size: 22px;
+		letter-spacing: -0.03em;
+		word-break: break-word;
+	}
+	.subtitle {
+		margin: 6px 0 0;
+	}
+
+	.header__right {
+		display: flex;
+		gap: 10px;
+		flex-wrap: wrap;
+		justify-content: flex-end;
+	}
+
+	.body__inner {
+		padding: 16px;
+	}
+
+	.md :global(h1),
+	.md :global(h2),
+	.md :global(h3),
+	.md :global(h4) {
+		margin: 12px 0 8px;
+		letter-spacing: -0.02em;
+	}
+	.md :global(p) {
+		margin: 10px 0;
+	}
+	.md :global(ul) {
+		margin: 10px 0;
+		padding-left: 18px;
+	}
+	.md :global(code) {
+		font-family: var(--font-mono);
+		font-size: 12px;
+		background: color-mix(in srgb, var(--surface), transparent 5%);
+		border: 1px solid var(--border);
+		padding: 2px 6px;
+		border-radius: 10px;
+	}
+	.md :global(pre) {
+		overflow: auto;
+		padding: 12px;
+		border-radius: 16px;
+		border: 1px solid var(--border);
+		background: color-mix(in srgb, var(--surface), transparent 3%);
+		box-shadow: inset 0 1px 0 color-mix(in srgb, var(--border), transparent 60%);
+	}
+	.md :global(a) {
+		color: color-mix(in srgb, var(--ocean-primary), var(--text) 20%);
+		text-decoration: underline;
+		text-underline-offset: 3px;
+	}
+
+	.empty {
+		margin-top: 12px;
+		padding: 18px;
+		border-radius: 18px;
+		border: 1px dashed color-mix(in srgb, var(--border), transparent 10%);
+		background: color-mix(in srgb, var(--surface), transparent 6%);
+		display: flex;
+		flex-direction: column;
+		gap: 10px;
+	}
+	.empty__title {
+		margin: 0;
+		font-size: 16px;
+	}
+
+	.dialog {
+		border: none;
+		padding: 0;
+		background: transparent;
+	}
+	.dialog::backdrop {
+		background: rgba(0, 0, 0, 0.35);
+		backdrop-filter: blur(2px);
+	}
+	.dialog__card {
+		width: min(460px, calc(100vw - 32px));
+		padding: 16px;
+	}
+	.dialog__title {
+		margin: 0 0 8px;
+		font-size: 18px;
+		letter-spacing: -0.02em;
+	}
+	.dialog__actions {
+		margin-top: 14px;
+		display: flex;
+		gap: 10px;
+		justify-content: flex-end;
+		flex-wrap: wrap;
+	}
+</style>
+
+<script>
+	import { getNotesRepository } from '../lib/notes/repository';
+	import { markdownToHtml } from '../lib/markdown';
+
+	const NOTE_ID = `${noteId}`;
+
+	const repo = getNotesRepository();
+
+	const titleEl = document.getElementById('title');
+	const subEl = document.getElementById('sub');
+	const contentEl = document.getElementById('content');
+
+	const emptyEl = document.getElementById('empty');
+	const errorEl = document.getElementById('error');
+	const errorText = document.getElementById('errorText');
+
+	const deleteBtn = document.getElementById('delete');
+	const confirmDialog = document.getElementById('confirm');
+	const confirmDelete = document.getElementById('confirmDelete');
+
+	function fmtDate(iso) {
+		const d = new Date(iso);
+		return d.toLocaleString(undefined, {
+			year: 'numeric',
+			month: 'short',
+			day: 'numeric',
+			hour: '2-digit',
+			minute: '2-digit',
+		});
+	}
+
+	async function load() {
+		if (emptyEl) emptyEl.hidden = true;
+		if (errorEl) errorEl.hidden = true;
+
+		try {
+			const note = await repo.get(NOTE_ID);
+			if (!note) {
+				throw new Error('Note not found.');
+			}
+
+			if (titleEl) titleEl.textContent = note.title || 'Untitled';
+			if (subEl) subEl.textContent = `Updated ${fmtDate(note.updatedAt)}`;
+
+			const hasContent = Boolean((note.content || '').trim());
+			if (contentEl) contentEl.innerHTML = hasContent ? markdownToHtml(note.content) : '';
+			if (emptyEl) emptyEl.hidden = hasContent;
+		} catch (e) {
+			if (errorText) errorText.textContent = e?.message ? String(e.message) : 'Unable to load.';
+			if (errorEl) errorEl.hidden = false;
+		}
+	}
+
+	async function remove() {
+		try {
+			await repo.delete(NOTE_ID);
+			window.location.href = '/';
+		} catch (e) {
+			alert(e?.message ? String(e.message) : 'Unable to delete note.');
+		}
+	}
+
+	function init() {
+		deleteBtn?.addEventListener('click', () => {
+			if (typeof confirmDialog?.showModal === 'function') {
+				confirmDialog.showModal();
+				confirmDelete?.focus();
+				return;
+			}
+			// Fallback if <dialog> unsupported
+			if (confirm('Delete this note? This cannot be undone.')) remove();
+		});
+
+		confirmDialog?.addEventListener('close', () => {
+			if (confirmDialog.returnValue === 'delete') remove();
+		});
+
+		load();
+	}
+
+	if (document.readyState === 'loading') {
+		document.addEventListener('DOMContentLoaded', init);
+	} else {
+		init();
+	}
+</script>

@@ -1,0 +1,53 @@
+---
+import Layout from '../layouts/Layout.astro';
+import { getPublicEnv } from '../lib/env';
+const env = getPublicEnv();
+---
+
+<Layout title="About • Simple Notes" description="About Simple Notes" activeNav="about">
+	<section class="card page">
+		<header class="page__header">
+			<h1 class="title">About</h1>
+			<p class="subtitle">A simple notes app built with Astro.</p>
+		</header>
+
+		<div class="body">
+			<h2 class="h6">Data</h2>
+			<p class="muted">
+				This frontend currently stores notes in your browser using <code>localStorage</code>. The data
+				access layer is abstracted so it can be swapped to an API later.
+			</p>
+
+			<h2 class="h6" style="margin-top: 16px">Environment</h2>
+			<p class="muted small">
+				Detected <code>PUBLIC_API_BASE</code>: <code>{env.API_BASE || '(not set)'}</code>
+			</p>
+		</div>
+	</section>
+</Layout>
+
+<style>
+	.page {
+		padding: 18px;
+	}
+	.page__header {
+		margin-bottom: 10px;
+	}
+	.title {
+		margin: 0;
+		font-size: 22px;
+		letter-spacing: -0.03em;
+	}
+	.subtitle {
+		margin: 6px 0 0;
+		color: var(--muted);
+	}
+	.body :global(code) {
+		font-family: var(--font-mono);
+		font-size: 12px;
+		padding: 2px 6px;
+		border-radius: 10px;
+		border: 1px solid var(--border);
+		background: color-mix(in srgb, var(--surface), transparent 3%);
+	}
+</style>

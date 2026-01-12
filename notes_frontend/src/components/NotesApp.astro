@@ -1,0 +1,382 @@
+---
+/**
+ * NotesApp is a client-side island providing:
+ * - Notes list with search
+ * - Create new note
+ * - Quick navigation to view/edit
+ *
+ * This component relies on localStorage via NotesRepository.
+ */
+---
+
+<section class="page">
+	<header class="page__header">
+		<div>
+			<h1 class="title">Notes</h1>
+			<p class="subtitle">Create, search, edit, and manage your notes.</p>
+		</div>
+		<div class="page__actions">
+			<a class="btn btn--primary" href="/notes/new">+ New note</a>
+		</div>
+	</header>
+
+	<div class="grid">
+		<div class="panel card">
+			<div class="panel__body">
+				<label class="label" for="search">Search</label>
+				<input
+					id="search"
+					name="search"
+					class="input"
+					type="search"
+					placeholder="Search by title or content…"
+					autocomplete="off"
+				/>
+			</div>
+
+			<div class="divider" aria-hidden="true"></div>
+
+			<div class="list" role="region" aria-label="Notes list">
+				<div class="list__meta">
+					<span id="count" class="muted small"></span>
+				</div>
+
+				<ul id="notes" class="notes" aria-label="Notes"></ul>
+
+				<div id="empty" class="empty" hidden>
+					<h2 class="empty__title">No notes found</h2>
+					<p class="muted">Create your first note to get started.</p>
+					<a class="btn btn--primary" href="/notes/new">Create a note</a>
+				</div>
+
+				<div id="error" class="empty" hidden>
+					<h2 class="empty__title">Something went wrong</h2>
+					<p class="muted" id="errorText"></p>
+					<button class="btn" id="retry" type="button">Retry</button>
+				</div>
+			</div>
+		</div>
+
+		<div class="preview card">
+			<div class="preview__body">
+				<h2 class="h6">Quick start</h2>
+				<p class="muted">
+					Use the “New note” button to create a note. Click a note in the list to view it, or
+					edit it anytime.
+				</p>
+
+				<div class="callout">
+					<div class="callout__icon" aria-hidden="true"></div>
+					<div>
+						<p class="callout__title">Local first</p>
+						<p class="muted small">
+							Notes are stored in <code>localStorage</code>. The data layer is abstracted so it can
+							be swapped to an API later using <code>PUBLIC_API_BASE</code>.
+						</p>
+					</div>
+				</div>
+
+				<div class="kbd-row">
+					<span class="kbd">Ctrl</span> + <span class="kbd">K</span>
+					<span class="muted small">(focus search)</span>
+				</div>
+			</div>
+		</div>
+	</div>
+</section>
+
+<style>
+	.page {
+		display: flex;
+		flex-direction: column;
+		gap: 14px;
+	}
+
+	.page__header {
+		display: flex;
+		align-items: flex-start;
+		justify-content: space-between;
+		gap: 12px;
+		padding: 18px;
+		border-radius: var(--radius-lg);
+		border: 1px solid var(--border);
+		background: color-mix(in srgb, var(--surface), transparent 4%);
+		box-shadow: 0 10px 24px var(--shadow);
+	}
+
+	.title {
+		margin: 0;
+		font-size: 24px;
+		letter-spacing: -0.03em;
+	}
+	.subtitle {
+		margin: 6px 0 0;
+		color: var(--muted);
+	}
+
+	.grid {
+		display: grid;
+		grid-template-columns: 1.2fr 0.8fr;
+		gap: 18px;
+		align-items: start;
+	}
+
+	.panel__body {
+		padding: 16px;
+	}
+
+	.label {
+		display: block;
+		font-size: 13px;
+		color: var(--muted);
+		margin-bottom: 8px;
+	}
+
+	.divider {
+		height: 1px;
+		background: var(--border);
+	}
+
+	.list {
+		padding: 12px 16px 16px;
+	}
+
+	.list__meta {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		margin-bottom: 10px;
+	}
+
+	.notes {
+		list-style: none;
+		padding: 0;
+		margin: 0;
+		display: flex;
+		flex-direction: column;
+		gap: 10px;
+	}
+
+	.note {
+		display: block;
+		border-radius: 16px;
+		border: 1px solid var(--border);
+		background: color-mix(in srgb, var(--surface), transparent 3%);
+		text-decoration: none;
+		color: inherit;
+		padding: 12px 12px;
+		transition: transform 160ms var(--ease), box-shadow 160ms var(--ease),
+			border-color 160ms var(--ease);
+	}
+	.note:hover {
+		transform: translateY(-1px);
+		box-shadow: 0 12px 20px var(--shadow);
+	}
+	.note:focus-visible {
+		outline: 3px solid var(--ring);
+		outline-offset: 2px;
+	}
+
+	.note__title {
+		margin: 0;
+		font-weight: 700;
+		letter-spacing: -0.01em;
+	}
+	.note__meta {
+		margin-top: 6px;
+		display: flex;
+		gap: 10px;
+		align-items: center;
+	}
+	.pill {
+		display: inline-flex;
+		align-items: center;
+		height: 22px;
+		padding: 0 10px;
+		border-radius: 999px;
+		border: 1px solid var(--border);
+		color: var(--muted);
+		font-size: 12px;
+	}
+	.pill--accent {
+		border-color: color-mix(in srgb, var(--ocean-secondary), transparent 55%);
+		background: color-mix(in srgb, var(--ocean-secondary), transparent 88%);
+	}
+
+	.empty {
+		margin-top: 12px;
+		padding: 18px;
+		border-radius: 18px;
+		border: 1px dashed color-mix(in srgb, var(--border), transparent 10%);
+		background: color-mix(in srgb, var(--surface), transparent 6%);
+		display: flex;
+		flex-direction: column;
+		gap: 10px;
+	}
+	.empty__title {
+		margin: 0;
+		font-size: 16px;
+	}
+
+	.preview__body {
+		padding: 16px;
+	}
+	.callout {
+		margin-top: 14px;
+		display: flex;
+		gap: 12px;
+		padding: 12px;
+		border-radius: 16px;
+		border: 1px solid color-mix(in srgb, var(--ocean-primary), transparent 75%);
+		background: color-mix(in srgb, var(--ocean-primary), transparent 92%);
+	}
+	.callout__icon {
+		width: 12px;
+		height: 12px;
+		border-radius: 999px;
+		margin-top: 4px;
+		background: linear-gradient(135deg, var(--ocean-primary), var(--ocean-secondary));
+	}
+	.callout__title {
+		margin: 0;
+		font-weight: 700;
+	}
+	.kbd-row {
+		margin-top: 14px;
+		display: flex;
+		align-items: center;
+		gap: 6px;
+		flex-wrap: wrap;
+	}
+	.kbd {
+		font-family: var(--font-mono);
+		font-size: 12px;
+		padding: 4px 8px;
+		border-radius: 10px;
+		border: 1px solid var(--border);
+		background: color-mix(in srgb, var(--surface), transparent 2%);
+	}
+
+	@media (max-width: 920px) {
+		.grid {
+			grid-template-columns: 1fr;
+		}
+	}
+</style>
+
+<script>
+	import { getNotesRepository } from '../lib/notes/repository';
+	import { createStore } from '../lib/store';
+
+	const repo = getNotesRepository();
+
+	// shared UI state
+	const searchStore = createStore('');
+
+	function formatRelative(iso) {
+		const d = new Date(iso);
+		const diff = Date.now() - d.getTime();
+		const minutes = Math.round(diff / 60000);
+		if (minutes < 1) return 'just now';
+		if (minutes < 60) return `${minutes}m ago`;
+		const hours = Math.round(minutes / 60);
+		if (hours < 48) return `${hours}h ago`;
+		return d.toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' });
+	}
+
+	function excerpt(text, max = 120) {
+		const s = (text || '').trim().replace(/\s+/g, ' ');
+		if (!s) return '';
+		return s.length > max ? `${s.slice(0, max - 1)}…` : s;
+	}
+
+	async function render() {
+		const ul = document.getElementById('notes');
+		const empty = document.getElementById('empty');
+		const error = document.getElementById('error');
+		const errorText = document.getElementById('errorText');
+		const count = document.getElementById('count');
+
+		if (!ul || !empty || !error || !errorText || !count) return;
+
+		empty.hidden = true;
+		error.hidden = true;
+
+		try {
+			const q = searchStore.get();
+			const notes = await repo.list({ search: q });
+
+			count.textContent = `${notes.length} note${notes.length === 1 ? '' : 's'}`;
+
+			ul.innerHTML = '';
+			for (const n of notes) {
+				const li = document.createElement('li');
+				const a = document.createElement('a');
+				a.className = 'note';
+				a.href = `/notes/${encodeURIComponent(n.id)}`;
+
+				const h = document.createElement('h3');
+				h.className = 'note__title';
+				h.textContent = n.title || 'Untitled';
+
+				const meta = document.createElement('div');
+				meta.className = 'note__meta';
+
+				const pill1 = document.createElement('span');
+				pill1.className = 'pill pill--accent';
+				pill1.textContent = formatRelative(n.updatedAt);
+
+				const pill2 = document.createElement('span');
+				pill2.className = 'pill';
+				pill2.textContent = excerpt(n.content, 90) || 'No content';
+
+				meta.appendChild(pill1);
+				meta.appendChild(pill2);
+
+				a.appendChild(h);
+				a.appendChild(meta);
+				li.appendChild(a);
+				ul.appendChild(li);
+			}
+
+			if (notes.length === 0) {
+				empty.hidden = false;
+			}
+		} catch (e) {
+			errorText.textContent = e?.message ? String(e.message) : 'Unable to load notes.';
+			error.hidden = false;
+		}
+	}
+
+	function init() {
+		const search = document.getElementById('search');
+		const retry = document.getElementById('retry');
+
+		if (search) {
+			search.addEventListener('input', () => {
+				searchStore.set(search.value);
+			});
+		}
+
+		if (retry) retry.addEventListener('click', render);
+
+		// Ctrl/Cmd+K focus search
+		window.addEventListener('keydown', (ev) => {
+			if ((ev.ctrlKey || ev.metaKey) && ev.key.toLowerCase() === 'k') {
+				ev.preventDefault();
+				search?.focus();
+			}
+		});
+
+		// Update list on back/forward navigation
+		window.addEventListener('pageshow', render);
+
+		render();
+	}
+
+	if (document.readyState === 'loading') {
+		document.addEventListener('DOMContentLoaded', init);
+	} else {
+		init();
+	}
+</script>

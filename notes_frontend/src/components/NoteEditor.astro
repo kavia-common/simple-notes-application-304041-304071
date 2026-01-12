@@ -1,0 +1,284 @@
+---
+/**
+ * NoteEditor is a client-side island to create or edit a note.
+ * Props:
+ * - noteId?: string (if present -> edit mode)
+ */
+const { noteId } = Astro.props as { noteId?: string };
+---
+
+<section class="editor">
+	<header class="editor__header card">
+		<div>
+			<h1 class="title" id="pageTitle">{noteId ? 'Edit note' : 'New note'}</h1>
+			<p class="subtitle" id="pageSubtitle">
+				{noteId ? 'Update your note and save changes.' : 'Write a new note. Markdown supported.'}
+			</p>
+		</div>
+		<div class="actions">
+			<a class="btn" href={noteId ? `/notes/${noteId}` : '/'}>Cancel</a>
+			<button id="save" class="btn btn--primary" type="button">Save</button>
+		</div>
+	</header>
+
+	<div class="content">
+		<div class="form card">
+			<div class="form__body">
+				<div class="field">
+					<label class="label" for="title">Title</label>
+					<input id="title" class="input" name="title" type="text" maxlength="120" />
+				</div>
+
+				<div class="field">
+					<label class="label" for="content">Content (Markdown)</label>
+					<textarea id="content" class="textarea" name="content" spellcheck="true"></textarea>
+				</div>
+
+				<div class="row">
+					<div class="status" id="status" role="status" aria-live="polite"></div>
+					<div class="hint muted small">
+						Tip: <code>```</code> code blocks, <code>**bold**</code>, <code>*italic*</code>, links.
+					</div>
+				</div>
+			</div>
+		</div>
+
+		<aside class="preview card" aria-label="Preview">
+			<div class="preview__body">
+				<h2 class="h6">Preview</h2>
+				<div id="preview" class="md"></div>
+			</div>
+		</aside>
+	</div>
+</section>
+
+<style>
+	.editor {
+		display: flex;
+		flex-direction: column;
+		gap: 14px;
+	}
+
+	.editor__header {
+		padding: 18px;
+		display: flex;
+		align-items: flex-start;
+		justify-content: space-between;
+		gap: 12px;
+	}
+
+	.title {
+		margin: 0;
+		font-size: 22px;
+		letter-spacing: -0.03em;
+	}
+	.subtitle {
+		margin: 6px 0 0;
+		color: var(--muted);
+	}
+
+	.actions {
+		display: flex;
+		gap: 10px;
+		flex-wrap: wrap;
+		justify-content: flex-end;
+	}
+
+	.content {
+		display: grid;
+		grid-template-columns: 1fr 0.75fr;
+		gap: 18px;
+		align-items: start;
+	}
+
+	.form__body {
+		padding: 16px;
+		display: flex;
+		flex-direction: column;
+		gap: 14px;
+	}
+
+	.field {
+		display: flex;
+		flex-direction: column;
+		gap: 8px;
+	}
+
+	.label {
+		font-size: 13px;
+		color: var(--muted);
+	}
+
+	.row {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 10px;
+		flex-wrap: wrap;
+	}
+
+	.status {
+		min-height: 18px;
+		font-size: 13px;
+		color: var(--muted);
+	}
+	.status.is-error {
+		color: color-mix(in srgb, var(--text), var(--ocean-error) 45%);
+	}
+
+	.preview__body {
+		padding: 16px;
+	}
+
+	.md :global(h1),
+	.md :global(h2),
+	.md :global(h3),
+	.md :global(h4) {
+		margin: 12px 0 8px;
+		letter-spacing: -0.02em;
+	}
+	.md :global(p) {
+		margin: 10px 0;
+		color: var(--text);
+	}
+	.md :global(ul) {
+		margin: 10px 0;
+		padding-left: 18px;
+	}
+	.md :global(code) {
+		font-family: var(--font-mono);
+		font-size: 12px;
+		background: color-mix(in srgb, var(--surface), transparent 5%);
+		border: 1px solid var(--border);
+		padding: 2px 6px;
+		border-radius: 10px;
+	}
+	.md :global(pre) {
+		overflow: auto;
+		padding: 12px;
+		border-radius: 16px;
+		border: 1px solid var(--border);
+		background: color-mix(in srgb, var(--surface), transparent 3%);
+		box-shadow: inset 0 1px 0 color-mix(in srgb, var(--border), transparent 60%);
+	}
+	.md :global(a) {
+		color: color-mix(in srgb, var(--ocean-primary), var(--text) 20%);
+		text-decoration: underline;
+		text-underline-offset: 3px;
+	}
+	.md :global(a:focus-visible) {
+		outline: 3px solid var(--ring);
+		outline-offset: 2px;
+		border-radius: 10px;
+	}
+
+	@media (max-width: 920px) {
+		.content {
+			grid-template-columns: 1fr;
+		}
+	}
+</style>
+
+<script>
+	import { getNotesRepository } from '../lib/notes/repository';
+	import { markdownToHtml } from '../lib/markdown';
+
+	const NOTE_ID = `${noteId ?? ''}`;
+
+	const repo = getNotesRepository();
+
+	const titleInput = document.getElementById('title');
+	const contentInput = document.getElementById('content');
+	const preview = document.getElementById('preview');
+	const saveBtn = document.getElementById('save');
+	const status = document.getElementById('status');
+
+	function setStatus(msg, isError = false) {
+		if (!status) return;
+		status.textContent = msg || '';
+		status.classList.toggle('is-error', Boolean(isError));
+	}
+
+	function updatePreview() {
+		if (!preview || !contentInput) return;
+		const md = contentInput.value || '';
+		preview.innerHTML = markdownToHtml(md);
+	}
+
+	async function load() {
+		if (!NOTE_ID) {
+			// new
+			if (titleInput) titleInput.value = '';
+			if (contentInput) contentInput.value = '';
+			updatePreview();
+			return;
+		}
+
+		try {
+			setStatus('Loading…');
+			const note = await repo.get(NOTE_ID);
+			if (!note) {
+				setStatus('Note not found.', true);
+				if (saveBtn) saveBtn.disabled = true;
+				return;
+			}
+
+			if (titleInput) titleInput.value = note.title || '';
+			if (contentInput) contentInput.value = note.content || '';
+			updatePreview();
+			setStatus('');
+		} catch (e) {
+			setStatus(e?.message ? String(e.message) : 'Unable to load note.', true);
+		}
+	}
+
+	async function save() {
+		if (!titleInput || !contentInput || !saveBtn) return;
+
+		const title = titleInput.value.trim();
+		const content = contentInput.value;
+
+		if (!title) {
+			setStatus('Title is required.', true);
+			titleInput.focus();
+			return;
+		}
+
+		saveBtn.disabled = true;
+		setStatus('Saving…');
+
+		try {
+			if (NOTE_ID) {
+				const updated = await repo.update(NOTE_ID, { title, content });
+				window.location.href = `/notes/${encodeURIComponent(updated.id)}`;
+			} else {
+				const created = await repo.create({ title, content });
+				window.location.href = `/notes/${encodeURIComponent(created.id)}`;
+			}
+		} catch (e) {
+			setStatus(e?.message ? String(e.message) : 'Unable to save note.', true);
+			saveBtn.disabled = false;
+		}
+	}
+
+	function init() {
+		contentInput?.addEventListener('input', updatePreview);
+		saveBtn?.addEventListener('click', save);
+
+		// Cmd/Ctrl+Enter to save
+		window.addEventListener('keydown', (ev) => {
+			if ((ev.ctrlKey || ev.metaKey) && ev.key === 'Enter') {
+				ev.preventDefault();
+				save();
+			}
+		});
+
+		load();
+	}
+
+	if (document.readyState === 'loading') {
+		document.addEventListener('DOMContentLoaded', init);
+	} else {
+		init();
+	}
+</script>

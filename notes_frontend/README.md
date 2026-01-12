@@ -1,47 +1,52 @@
-# Astro Starter Kit: Minimal
+# Simple Notes (Frontend)
 
-```sh
-npm create astro@latest -- --template minimal
+Astro-based frontend for a simple notes app where users can **create, view, edit, search, and delete notes**.
+
+## Features
+
+- Notes list with search/filter
+- Create + edit note (Markdown supported)
+- View note (rendered Markdown)
+- Delete note with confirmation
+- Responsive card-based layout (sidebar + main)
+- Light/Dark mode toggle
+- Accessible controls (labels, focus states, skip link)
+
+## Data Layer
+
+This frontend currently uses a **localStorage-backed repository** (no backend required).
+
+The repository is implemented behind a small interface in:
+
+- `src/lib/notes/repository.ts`
+
+This is designed to be swapped later for an HTTP API implementation using:
+
+- `PUBLIC_API_BASE`
+
+## Environment Variables
+
+This project respects the existing public env vars. Commonly relevant:
+
+- `PUBLIC_API_BASE` (future API base URL for swapping the repository)
+- `PUBLIC_PORT` (dev server port; configured to 3000 in `astro.config.mjs`)
+
+## Run locally
+
+From `simple-notes-application-304041-304071/notes_frontend`:
+
+```bash
+npm install
+npm run dev
 ```
 
-[![Open in StackBlitz](https://developer.stackblitz.com/img/open_in_stackblitz.svg)](https://stackblitz.com/github/withastro/astro/tree/latest/examples/minimal)
-[![Open with CodeSandbox](https://assets.codesandbox.io/github/button-edit-lime.svg)](https://codesandbox.io/p/sandbox/github/withastro/astro/tree/latest/examples/minimal)
-[![Open in GitHub Codespaces](https://github.com/codespaces/badge.svg)](https://codespaces.new/withastro/astro?devcontainer_path=.devcontainer/minimal/devcontainer.json)
+App runs on:
 
-> 🧑‍🚀 **Seasoned astronaut?** Delete this file. Have fun!
+- http://localhost:3000
 
-## 🚀 Project Structure
+## Build
 
-Inside of your Astro project, you'll see the following folders and files:
-
-```text
-/
-├── public/
-├── src/
-│   └── pages/
-│       └── index.astro
-└── package.json
+```bash
+npm run build
+npm run preview
 ```
-
-Astro looks for `.astro` or `.md` files in the `src/pages/` directory. Each page is exposed as a route based on its file name.
-
-There's nothing special about `src/components/`, but that's where we like to put any Astro/React/Vue/Svelte/Preact components.
-
-Any static assets, like images, can be placed in the `public/` directory.
-
-## 🧞 Commands
-
-All commands are run from the root of the project, from a terminal:
-
-| Command                   | Action                                           |
-| :------------------------ | :----------------------------------------------- |
-| `npm install`             | Installs dependencies                            |
-| `npm run dev`             | Starts local dev server at `localhost:4321`      |
-| `npm run build`           | Build your production site to `./dist/`          |
-| `npm run preview`         | Preview your build locally, before deploying     |
-| `npm run astro ...`       | Run CLI commands like `astro add`, `astro check` |
-| `npm run astro -- --help` | Get help using the Astro CLI                     |
-
-## 👀 Want to learn more?
-
-Feel free to check [our documentation](https://docs.astro.build) or jump into our [Discord server](https://astro.build/chat).

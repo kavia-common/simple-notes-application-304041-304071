@@ -1,0 +1,12 @@
+---
+export const prerender = false;
+
+import Layout from '../../layouts/Layout.astro';
+import NoteView from '../../components/NoteView.astro';
+
+const { id } = Astro.params;
+---
+
+<Layout title="View note • Simple Notes" description="View note" activeNav="notes">
+	<NoteView noteId={id} />
+</Layout>
